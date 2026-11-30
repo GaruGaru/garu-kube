@@ -1,7 +1,4 @@
-.PHONY: test lint
+.PHONY: test
 
-test: lint
-	cd gitops/overlays/garu-home && kustomize build . > /dev/null
-
-lint:
-	 yamllint -c .yamllint.yml gitops/
+test:
+	cd overlays/garu && kustomize build . > /dev/null

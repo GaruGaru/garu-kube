@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lumen
+  namespace: lumen
+  labels:
+    app: lumen
+    tier: api
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+
+  selector:
+    app: lumen
+    tier: api

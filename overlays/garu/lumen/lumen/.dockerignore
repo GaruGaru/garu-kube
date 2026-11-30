@@ -1,0 +1,11 @@
+# VCS
+.git
+.gitignore
+
+# local artifacts
+lumen
+how-i-run-my-homelab.epub
+*.log
+
+# vendored playwright driver is rebuilt inside the image
+.playwright/

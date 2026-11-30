@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen extractor</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 system-ui, sans-serif;
+    max-width: 720px; margin: 0 auto; padding: 24px;
+    background: #14161a; color: #e6e8ec;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { color: #8a919c; margin: 0 0 20px; }
+  form#ex {
+    display: flex; gap: 8px; align-items: center;
+    padding: 14px; border: 1px dashed #3a4050; border-radius: 8px; margin-bottom: 12px;
+  }
+  input[type=url] {
+    flex: 1; font-size: 0.95rem; padding: 9px 12px;
+    background: #1c1f26; color: #e6e8ec;
+    border: 1px solid #2e3440; border-radius: 6px;
+  }
+  input[type=url]:focus { outline: none; border-color: #2f6fed; }
+  button {
+    background: #2f6fed; color: #fff; border: 0; border-radius: 6px;
+    padding: 9px 18px; font-size: 0.95rem; cursor: pointer;
+  }
+  button:hover { background: #3d7df5; }
+  #msg { margin: 0 0 12px; min-height: 1.2em; color: #9fd0a0; }
+  #msg.err { color: #e08a8a; }
+  #msg a { color: #7fb0ff; }
+  #msg.err { color: #e08a8a; }
+  h2 { font-size: 1.05rem; margin: 18px 0 8px; color: #aab2bd; font-weight: 600; }
+  ul#recent { list-style: none; margin: 0; padding: 0; }
+  ul#recent li { padding: 6px 0; border-bottom: 1px solid #262b34; }
+  ul#recent a { color: #7fb0ff; text-decoration: none; word-break: break-all; }
+  ul#recent a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<h1>Lumen extractor</h1>
+<p class="sub">Turn any web page into an EPUB and store it in your library — it then appears on your reader via OPDS.</p>
+
+<form id="ex">
+  <input type="url" id="uri" placeholder="https://example.com/article" required spellcheck="false" autocomplete="off">
+  <button type="submit">Extract EPUB</button>
+</form>
+<div id="msg"></div>
+
+<h2>Recent</h2>
+<ul id="recent"></ul>
+
+<script>
+const msg = document.getElementById('msg');
+
+function setMsg(text, isError) {
+  msg.textContent = text;
+  msg.className = isError ? 'err' : '';
+}
+
+async function extract(uri) {
+  setMsg('Extracting… this can take 5–30 s');
+  try {
+    // /article is behind HTTP Basic auth; the browser sends the cached
+    // Authorization header for same-origin requests once the page loaded,
+    // and credentials:'include' makes that explicit.
+    const r = await fetch('/article?uri=' + encodeURIComponent(uri), {
+      credentials: 'include'
+    });
+    if (r.status === 401) {
+      setMsg('Authentication required — the session expired; reload the page and re-enter your credentials.', true);
+      return;
+    }
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      setMsg('Error ' + r.status + ': ' + (j.error || 'extraction failed'), true);
+      return;
+    }
+    const j = await r.json();
+    const link = '/opds/' + encodeURIComponent(j.saved);
+    msg.innerHTML = 'Saved to library: <a href="' + link + '">' + j.saved + '</a>' +
+      ' (' + fmtSize(Number(j.size || 0)) + ') — now available on your reader via OPDS.';
+    msg.className = '';
+  } catch (e) {
+    setMsg('Request failed: ' + e, true);
+  }
+}
+
+function fmtSize(n) {
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+const form = document.getElementById('ex');
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const input = document.getElementById('uri');
+  const uri = input.value.trim();
+  if (!/^https?:\/\//i.test(uri)) {
+    setMsg('Enter an absolute http(s) URL', true);
+    return;
+  }
+  addRecent(uri);
+  await extract(uri);
+});
+
+const recentList = document.getElementById('recent');
+
+function addRecent(uri) {
+  const recent = JSON.parse(localStorage.getItem('lumenRecent') || '[]');
+  const next = [uri, ...recent.filter(u => u !== uri)].slice(0, 5);
+  localStorage.setItem('lumenRecent', JSON.stringify(next));
+  renderRecent(next);
+}
+
+function renderRecent(recent) {
+  recentList.innerHTML = '';
+  if (!recent.length) {
+    const li = document.createElement('li');
+    li.className = 'sub';
+    li.textContent = 'Nothing yet — extract your first article above.';
+    recentList.appendChild(li);
+    return;
+  }
+  for (const u of recent) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = u;
+    a.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      document.getElementById('uri').value = u;
+      extract(u);
+    });
+    li.appendChild(a);
+    recentList.appendChild(li);
+  }
+}
+
+renderRecent(JSON.parse(localStorage.getItem('lumenRecent') || '[]'));
+</script>
+</body>
+</html>

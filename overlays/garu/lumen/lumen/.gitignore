@@ -1,0 +1,6 @@
+# build artifact
+/lumen
+
+# vendored playwright driver (node package, see README)
+/.playwright/
+library/

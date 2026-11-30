@@ -1,12 +1,12 @@
 module github.com/garugaru/lumen
 
-go 1.25.3
+go 1.26.0
 
 require (
 	github.com/go-shiori/go-epub v1.2.1
 	github.com/playwright-community/playwright-go v0.6000.0
 	golang.org/x/image v0.32.0
-	golang.org/x/net v0.46.0
+	golang.org/x/net v0.63.0
 )
 
 require (

@@ -3704,7 +3704,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: quay.io/metallb/speaker:v0.16.1
+          image: quay.io/metallb/speaker:v0.16.2
           livenessProbe:
             failureThreshold: 3
             httpGet:

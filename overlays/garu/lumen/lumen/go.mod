@@ -4,7 +4,7 @@ go 1.25.3
 
 require (
 	github.com/go-shiori/go-epub v1.2.1
-	github.com/playwright-community/playwright-go v0.6000.0
+	github.com/playwright-community/playwright-go v0.6401.0
 	golang.org/x/image v0.32.0
 	golang.org/x/net v0.46.0
 )

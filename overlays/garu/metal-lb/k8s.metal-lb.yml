@@ -3919,7 +3919,7 @@ spec:
               value: metal-lb-metallb-controller
             - name: METALLB_BGP_TYPE
               value: frr-k8s
-          image: quay.io/metallb/controller:v0.16.1
+          image: quay.io/metallb/controller:v0.16.2
           livenessProbe:
             failureThreshold: 3
             httpGet:

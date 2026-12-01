@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen library</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 system-ui, sans-serif;
+    max-width: 720px; margin: 0 auto; padding: 24px;
+    background: #14161a; color: #e6e8ec;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { color: #8a919c; margin: 0 0 20px; }
+  form#up {
+    display: flex; gap: 8px; align-items: center;
+    padding: 14px; border: 1px dashed #3a4050; border-radius: 8px; margin-bottom: 12px;
+  }
+  input[type=file] { flex: 1; font-size: 0.95rem; color: #c6ccd6; }
+  button {
+    background: #2f6fed; color: #fff; border: 0; border-radius: 6px;
+    padding: 9px 18px; font-size: 0.95rem; cursor: pointer;
+  }
+  button:hover { background: #3d7df5; }
+  #msg { margin: 0 0 12px; min-height: 1.2em; color: #9fd0a0; }
+  #msg.err { color: #e08a8a; }
+  h2 { font-size: 1.05rem; margin: 18px 0 8px; color: #aab2bd; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 8px 10px; border-bottom: 1px solid #262b34; text-align: left; }
+  th { color: #8a919c; font-weight: 500; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .04em; }
+  a { color: #7fb0ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .muted { color: #8a919c; }
+  .empty { color: #8a919c; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Lumen library</h1>
+<p class="sub">Store documents (EPUB, PDF, …) — they appear in the OPDS catalog at <a href="/opds">/opds</a>.</p>
+
+<form id="up">
+  <input type="file" id="file" accept=".epub,.pdf,application/epub+zip,application/pdf">
+  <button type="submit">Upload</button>
+</form>
+<div id="msg"></div>
+
+<h2>Documents</h2>
+<table>
+  <thead><tr><th>Name</th><th>Size</th><th>Modified</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+function fmtSize(n) {
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+
+async function load() {
+  const msg = document.getElementById('msg');
+  try {
+    const r = await fetch('/upload/files');
+    if (r.status === 401) { msg.textContent = 'Authentication required (401).'; return; }
+    if (!r.ok) { msg.textContent = 'Failed to list files (' + r.status + ')'; return; }
+    const files = await r.json();
+    const tbody = document.getElementById('rows');
+    tbody.innerHTML = '';
+    if (!files.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 3;
+      td.className = 'empty';
+      td.textContent = 'No documents yet — upload one above.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    for (const f of files) {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td');
+      const a = document.createElement('a');
+      a.href = '/opds/' + encodeURIComponent(f.name);
+      a.textContent = f.name;
+      tdName.appendChild(a);
+      const tdSize = document.createElement('td');
+      tdSize.className = 'muted';
+      tdSize.textContent = fmtSize(f.size);
+      const tdMod = document.createElement('td');
+      tdMod.className = 'muted';
+      tdMod.textContent = new Date(f.modified).toLocaleString();
+      tr.append(tdName, tdSize, tdMod);
+      tbody.appendChild(tr);
+    }
+  } catch (e) {
+    msg.textContent = 'Error: ' + e;
+  }
+}
+
+document.getElementById('up').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const input = document.getElementById('file');
+  const msg = document.getElementById('msg');
+  if (!input.files.length) return;
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  msg.textContent = 'Uploading…';
+  msg.className = '';
+  try {
+    const r = await fetch('/upload', { method: 'POST', body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) {
+      msg.textContent = 'Uploaded: ' + j.name + ' (' + fmtSize(Number(j.size || 0)) + ')';
+      input.value = '';
+    } else {
+      msg.textContent = 'Error ' + r.status + ': ' + (j.error || 'upload failed');
+      msg.className = 'err';
+    }
+  } catch (e) {
+    msg.textContent = 'Upload failed: ' + e;
+    msg.className = 'err';
+  }
+  load();
+});
+
+load();
+</script>
+</body>
+</html>

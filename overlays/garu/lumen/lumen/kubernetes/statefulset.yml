@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: lumen
+  namespace: lumen
+spec:
+  # Headless service (see service.yml) giving the pod a stable identity;
+  # single replica because the library lives on a RWO iSCSI PV.
+  serviceName: lumen-headless
+  replicas: 1
+  updateStrategy:
+    type: RollingUpdate
+
+  selector:
+    matchLabels:
+      app: lumen
+      tier: api
+
+  template:
+    metadata:
+      labels:
+        app: lumen
+        tier: api
+
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: lumen
+          image: garugaru/lumen:latest
+
+          env:
+            # Library directory (mounted PVC) — EPUBs land here via /article
+            - name: DATA_PATH
+              value: /data
+            # Basic auth for /opds, /upload and /article
+            - name: OPDS_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: lumen-credentials
+                  key: username
+            - name: OPDS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lumen-credentials
+                  key: password
+
+          ports:
+            - containerPort: 8080
+              name: http
+
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            failureThreshold: 5
+            successThreshold: 1
+            periodSeconds: 10
+
+          # headless Chromium is the memory hog; the binary passes
+          # --no-sandbox and --disable-dev-shm-usage already
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "2Gi"
+              cpu: "2"
+
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # Shared memory for Chromium: the pod default (64Mi) can crash
+            # the browser under load. Optional given --disable-dev-shm-usage,
+            # but cheap insurance.
+            - name: dshm
+              mountPath: /dev/shm
+
+      volumes:
+        # Static PVC bound to the iSCSI PV on the NAS (see pvc.yml). With a
+        # StatefulSet we deliberately keep the explicit claim instead of a
+        # volumeClaimTemplate — the template would mint a new per-pod claim
+        # (lumen-data-0) that cannot bind to the single static PV.
+        - name: data
+          persistentVolumeClaim:
+            claimName: lumen-data
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi

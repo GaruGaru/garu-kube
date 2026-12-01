@@ -1,0 +1,6 @@
+[submodule "overlays/garu/inkture/inkture"]
+	path = overlays/garu/inkture/inkture
+	url = git@github.com:GaruGaru/inkture.git
+[submodule "overlays/garu/lumen/lumen"]
+	path = overlays/garu/lumen/lumen
+	url = git@github.com:GaruGaru/lumen.git

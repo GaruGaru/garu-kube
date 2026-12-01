@@ -20,7 +20,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: navidrome
-          image: deluan/navidrome:latest
+          image: navidrome/navidrome:0.65.0
           env:
             - name: ND_DATAFOLDER
               value: "/data"

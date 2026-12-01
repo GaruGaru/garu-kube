@@ -193,8 +193,6 @@ spec:
       app.kubernetes.io/controller: main
       app.kubernetes.io/instance: immich
       app.kubernetes.io/name: server
-  strategy:
-    type: RollingUpdate
   template:
     metadata:
       annotations:
@@ -217,7 +215,7 @@ spec:
               value: all
             - name: REDIS_HOSTNAME
               value: immich-valkey
-          image: ghcr.io/immich-app/immich-server:v3.3.5
+          image: ghcr.io/immich-app/immich-server:v3.4.2
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -389,5 +387,3 @@ spec:
       app.kubernetes.io/instance: immich
       app.kubernetes.io/name: server
       app.kubernetes.io/service: immich-server
-
-

@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: node-one-exporter
+  namespace: monitoring
+  labels:
+    app: node-one-exporter
+spec:
+  type: ClusterIP
+  clusterIP: None        
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: 9100
+      protocol: TCP
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: node-one-exporter    
+  namespace: monitoring
+  labels:
+    app: node-one-exporter
+subsets:
+  - addresses:
+      - ip: 192.168.1.16
+    ports:
+      - name: metrics               
+        port: 9100
+        protocol: TCP
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: node-one-exporter
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack   
+spec:
+  selector:
+    matchLabels:
+      app: node-one-exporter
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 10s
+      scheme: http

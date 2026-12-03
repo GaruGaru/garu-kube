@@ -13,6 +13,10 @@ spec:
       port: 9100
       targetPort: 9100
       protocol: TCP
+    - name: kubelet
+      port: 10250
+      targetPort: 10250
+      protocol: TCP
 ---
 apiVersion: v1
 kind: Endpoints
@@ -27,6 +31,9 @@ subsets:
     ports:
       - name: metrics               
         port: 9100
+        protocol: TCP
+      - name: kubelet               
+        port: 10250
         protocol: TCP
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -48,3 +55,10 @@ spec:
       path: /metrics
       interval: 10s
       scheme: http
+    - port: kubelet
+      path: /metrics/cadvisor
+      interval: 10s
+      scheme: https
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tlsConfig:
+        insecureSkipVerify: true
